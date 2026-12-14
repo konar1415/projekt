@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="cs">
+<head>
+    <title>Doplňování A1 - Edulis</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+    <style>
+        .sekce-obsah {
+            padding-top: 115px !important;
+            padding-bottom: 64px !important;
+        }
+        .stitek-uroven {
+            display: inline-block !important;
+            width: fit-content !important;
+            align-self: flex-start;
+        }
+        .veta-box {
+            background: var(--cloud, #F8FAFC);
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.25rem;
+            font-size: 1.25rem;
+        }
+        .mezera-veta {
+            display: inline-block;
+            min-width: 78px;
+            text-align: center;
+            padding: 0.1rem 0.55rem;
+            margin: 0 0.25rem;
+            border-bottom: 2px solid var(--violet, #4F46E5);
+            font-weight: 700;
+            color: var(--violet, #4F46E5);
+        }
+        .mezera-veta.ok {
+            background: #dcfce7;
+            color: #15803d;
+            border-color: #16a34a;
+            border-radius: 6px;
+        }
+        .mezera-veta.err {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-color: #dc2626;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top navigace">
+        <div class="container">
+            <a class="navbar-brand logo me-2" href="index.html">
+                <img src="obr/logo.webp" alt="Edulis">
+                <span class="fs-1">Edulis</span>
+            </a>
+               <span class="badge ms-2 ms-sm-3 px-2 px-sm-3 py-1 py-sm-2 fs-6 align-self-center text-white text-nowrap" style="background-color: #2563eb;">
+             <span class="d-sm-none">A1</span>
+             <span class="d-none d-sm-inline">Úroveň A1 • Úplný začátečník</span>
+        </span>
+            <div class="ms-auto d-flex gap-2">
+                <a href="kurz-a1.html" class="btn btn-outline-light">Kurz A1</a>
+                <a href="index.html" class="btn btn-outline-light">Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="sekce-obsah">
+        <div class="container" style="max-width: 820px;">
+            <div id="app-doplnovani">
+
+                <!-- úvod a lekce -->
+                <div class="card karta p-4 mb-4 shadow-sm">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <span class="stitek stitek-uroven">Doplňování do vět</span>
+                        <div class="d-flex gap-2">
+                            <button
+                                type="button"
+                                class="btn btn-sm"
+                                :class="!rezimTestu ? 'tlacitko-fialove' : 'btn-outline-secondary'"
+                                @click="rezimTestu = false"
+                            >
+                                Lekce 
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-sm"
+                                :class="rezimTestu ? 'tlacitko-tyrkysove' : 'btn-outline-secondary'"
+                                @click="spustitTest"
+                            >
+                                Závěrečný test
+                            </button>
+                        </div>
+                    </div>
+
+                    <template v-if="!rezimTestu">
+                        <h1 class="fs-3 fw-bold mb-2">Jak to funguje?</h1>
+                        <p class="text-tlumeny mb-3">
+                            Vyber si jednu ze 6 lekcí. Každá lekce obsahuje 10 – nejprve si přečti vysvětlení pravidla a pak doplň správný výraz do věty. Jakmile budeš připraven otestovat své nové znalosti můžeš si spustit závěrečný test ze všech lekcí.     
+                        </p>
+                        <ul class="text-tlumeny mb-3 small">
+                        <li><strong>Závěrečný test</strong> – spustí závěrečný test.</li>
+                        <li><strong>Lekce</strong> – vratí tě zpět na procvičování </li>
+                        
+                    </ul>
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button
+                                type="button"
+                                class="btn btn-sm px-3"
+                                v-for="(lekce, idx) in lekceSeznam"
+                                :key="lekce.id"
+                                :class="idx === indexLekce ? 'tlacitko-fialove' : 'btn-outline-secondary'"
+                                @click="vybratLekci(idx)"
+                            >
+                                {{ lekce.kategorie }}
+                            </button>
+                        </div>
+
+                        <div class="p-3 rounded-3" style="background: var(--cloud, #F8FAFC); border-left: 4px solid var(--teal, #0D9488);">
+                            <div class="fw-bold mb-1">Vysvětlení: {{ aktualniLekce.nazev }}</div>
+                            <p class="mb-0 text-tlumeny small">{{ aktualniLekce.vysvetleni }}</p>
+                        </div>
+                    </template>
+
+                    <template v-else>
+                        <h1 class="fs-3 fw-bold mb-2">Závěrečný test ze všech lekcí</h1>
+                        <p class="text-tlumeny mb-3">
+                            Test vybírá 12 náhodných vět napříč všemi 6 lekcemi. Po každé odpovědi se zobrazí krátké vysvětlení, proč je daný tvar správný.
+                        </p>
+                    </template>
+                </div>
+
+                <!-- lekce -->
+                <div v-if="!rezimTestu" class="card karta p-4 p-md-5 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+                        <span class="fw-bold text-tlumeny">
+                            Cvičení {{ indexUlohy + 1 }} / {{ aktualniLekce.ulohy.length }}
+                        </span>
+                        <span class="badge bg-success fs-6 px-3 py-2">Správně: {{ spravnePocet }}</span>
+                    </div>
+
+                    <p class="text-tlumeny mb-3">{{ aktualniUloha.preklad }}</p>
+
+                    <div class="veta-box mb-4">
+                        <span>{{ aktualniUloha.pred }}</span>
+                        <span
+                            class="mezera-veta"
+                            :class="{
+                                ok: aktualniUloha.vybrano && aktualniUloha.vybrano === aktualniUloha.spravna,
+                                err: aktualniUloha.vybrano && aktualniUloha.vybrano !== aktualniUloha.spravna
+                            }"
+                        >
+                            {{ aktualniUloha.vybrano }}
+                        </span>
+                        <span>{{ aktualniUloha.po }}</span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            class="btn btn-lg px-4"
+                            v-for="moznost in aktualniUloha.moznosti"
+                            :key="moznost"
+                            :disabled="!!aktualniUloha.vybrano"
+                            :class="barvaTlacitka(moznost)"
+                            @click="vybratMoznost(moznost)"
+                        >
+                            {{ moznost }}
+                        </button>
+                    </div>
+
+                    <div v-if="aktualniUloha.vybrano" class="border-top pt-3 mt-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div v-if="aktualniUloha.vybrano === aktualniUloha.spravna" class="text-success fw-bold">
+                                Správně!
+                            </div>
+                            <div v-else class="text-danger fw-bold">
+                                Správný tvar je: {{ aktualniUloha.spravna }}
+                            </div>
+                            <button type="button" class="btn tlacitko-fialove" @click="dalsiUloha">
+                                {{ indexUlohy + 1 < aktualniLekce.ulohy.length ? 'Další cvičení ' : 'Zpět na 1. cvičení lekce' }}
+                            </button>
+                        </div>
+                        <p class="text-tlumeny small mb-0">
+                            <strong>Vysvětlení:</strong> {{ aktualniUloha.duvod }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Záverečný test -->
+                <div v-else class="card karta p-4 p-md-5 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+                        <span class="fw-bold text-tlumeny">
+                            <template v-if="!testDokoncen">
+                                Testová otázka {{ testIndex + 1 }} / {{ testOtazky.length }} 
+                            </template>
+                            <template v-else>
+                                Závěrečný test dokončen
+                            </template>
+                        </span>
+                        <span class="badge bg-primary fs-6 px-3 py-2">Skóre: {{ testSkore }} / {{ testOtazky.length }}</span>
+                    </div>
+
+                    <div v-if="!testDokoncen && aktualniTestOtazka">
+                        <p class="text-tlumeny mb-3">{{ aktualniTestOtazka.preklad }}</p>
+
+                        <div class="veta-box mb-4">
+                            <span>{{ aktualniTestOtazka.pred }}</span>
+                            <span
+                                class="mezera-veta"
+                                :class="{
+                                    ok: aktualniTestOtazka.vybrano && aktualniTestOtazka.vybrano === aktualniTestOtazka.spravna,
+                                    err: aktualniTestOtazka.vybrano && aktualniTestOtazka.vybrano !== aktualniTestOtazka.spravna
+                                }"
+                            >
+                                {{ aktualniTestOtazka.vybrano}}
+                            </span>
+                            <span>{{ aktualniTestOtazka.po }}</span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                class="btn btn-lg px-4"
+                                v-for="moznost in aktualniTestOtazka.moznosti"
+                                :key="moznost"
+                                :disabled="!!aktualniTestOtazka.vybrano"
+                                :class="barvaTestTlacitka(moznost)"
+                                @click="odpovedetTest(moznost)"
+                            >
+                                {{ moznost }}
+                            </button>
+                        </div>
+
+                        <div v-if="aktualniTestOtazka.vybrano" class="border-top pt-3 mt-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <div v-if="aktualniTestOtazka.vybrano === aktualniTestOtazka.spravna" class="text-success fw-bold">
+                                    Správně!
+                                </div>
+                                <div v-else class="text-danger fw-bold">
+                                    Správný tvar je: {{ aktualniTestOtazka.spravna }}
+                                </div>
+                                <button type="button" class="btn tlacitko-fialove" @click="dalsiTestOtazka">
+                                    {{ testIndex + 1 < testOtazky.length ? 'Další otázka →' : 'Zobrazit výsledek' }}
+                                </button>
+                            </div>
+                            <p class="text-tlumeny small mb-0">
+                                <strong>Vysvětlení:</strong> {{ aktualniTestOtazka.duvod }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div v-else class="text-center py-4">
+                        <h2 class="fw-bold mb-2">
+                            Získal/a jsi {{ testSkore }} z {{ testOtazky.length }} bodů!
+                        </h2>
+                        <p class="text-tlumeny mb-4">
+                            {{ zpravaPodleSkore }}
+                        </p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn tlacitko-tyrkysove px-4" @click="spustitTest">
+                                Spustit nový test
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary px-4" @click="rezimTestu = false">
+                                Vrátit se k lekcím
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <footer class="paticka">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <div class="logo fs-3 fw-bold d-flex align-items-center mb-3">
+                        Edulis
+                    </div>
+                    <p style="max-width: 340px;">
+                        Platforma pro interaktivní procvičování angličtiny, slovíček a gramatiky.
+                    </p>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="paticka-nadpis">Kurzy a cvičení</div>
+                    <ul class="list-unstyled">
+                        <li><a href="kurz-a1.html" class="paticka-odkaz">Kurz A1 (Začátečníci)</a></li>
+                        <li><a href="kurz-a2.html" class="paticka-odkaz">Kurz A2 (Mírně pokročilí)</a></li>
+                        <li><a href="kurz-b1.html" class="paticka-odkaz">Kurz B1 (Středně pokročilí)</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="paticka-nadpis">Navigace</div>
+                    <ul class="list-unstyled">
+                        <li><a href="index.html#jak-to-funguje" class="paticka-odkaz">Jak to funguje</a></li>
+                        <li><a href="index.html#o-slovickach" class="paticka-odkaz">Metodika učení</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="paticka-cara d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+                <div>© 2026 Edulis</div>
+                <div>Autoři: Jachým Bořuta, Jan Koňařík </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const { createApp, ref, computed } = Vue;
+
+        const lekceData = [
+            {
+                id: 1,
+                kategorie: 'Lekce 1',
+                nazev: 'Sloveso to be (am / is / are)',
+                vysvetleni: 'S "I" používáme "am", s jednotným číslem ("he, she, it") používáme "is" a s množným číslem ("we, you, they") používáme "are".',
+                ulohy: [
+                    { pred: 'She', po: 'a student.', preklad: 'Ona je studentka.', moznosti: ['am', 'is', 'are'], spravna: 'is', duvod: 'U "she" (3. osoba jednotného čísla) se používá tvar "is".' },
+                    { pred: 'I', po: 'from the Czech Republic.', preklad: 'Jsem z České republiky.', moznosti: ['am', 'is', 'are'], spravna: 'am', duvod: 'Po zájmenu "I" vždy následuje tvar "am".' },
+                    { pred: 'They', po: 'at school today.', preklad: 'Oni jsou dnes ve škole.', moznosti: ['am', 'is', 'are'], spravna: 'are', duvod: 'Množné číslo "they" vyžaduje tvar "are".' },
+                    { pred: 'We', po: 'happy to see you.', preklad: 'Jsme rádi, že tě vidíme.', moznosti: ['am', 'is', 'are'], spravna: 'are', duvod: 'U "we" (my – množné číslo) používáme "are".' },
+                    { pred: 'This', po: 'my new book.', preklad: 'Toto je moje nová kniha.', moznosti: ['am', 'is', 'are'], spravna: 'is', duvod: 'Ukazovací zájmeno "this" odkazuje na jednu věc, proto "is".' },
+                    { pred: 'You', po: 'my best friend.', preklad: 'Ty jsi můj nejlepší kamarád.', moznosti: ['am', 'is', 'are'], spravna: 'are', duvod: 'U "you" (ty / vy) se vždy používá tvar "are".' },
+                    { pred: 'My brother', po: 'ten years old.', preklad: 'Mému bratrovi je deset let.', moznosti: ['am', 'is', 'are'], spravna: 'is', duvod: '"My brother" je jedna osoba (he), proto používáme "is".' },
+                    { pred: 'The dogs', po: 'in the garden.', preklad: 'Psi jsou na zahradě.', moznosti: ['am', 'is', 'are'], spravna: 'are', duvod: '"The dogs" je množné číslo, proto správně "are".' },
+                    { pred: 'It', po: 'a sunny day.', preklad: 'Je slunečný den.', moznosti: ['am', 'is', 'are'], spravna: 'is', duvod: 'Neutrální zájmeno "it" v jednotném čísle má tvar "is".' },
+                    { pred: 'Tom and Anna', po: 'at home.', preklad: 'Tom a Anna jsou doma.', moznosti: ['am', 'is', 'are'], spravna: 'are', duvod: 'Dvě osoby dohromady tvoří množné číslo, takže "are".' }
+                ]
+            },
+            {
+                id: 2,
+                kategorie: 'Lekce 2',
+                nazev: 'Členy a / an / the',
+                vysvetleni: 'Neurčitý člen "a" stojí před souhláskovým zvukem (a dog), "an" před samohláskovým zvukem (an apple). Určitý člen "the" odkazuje na něco konkrétního nebo známého.',
+                ulohy: [
+                    { pred: 'I have', po: 'apple for breakfast.', preklad: 'Mám jablko ke snídani.', moznosti: ['a', 'an', 'the'], spravna: 'an', duvod: 'Slovo "apple" začíná samohláskovým zvukem, proto "an".' },
+                    { pred: 'He has', po: 'new car.', preklad: 'Má nové auto.', moznosti: ['a', 'an', 'the'], spravna: 'a', duvod: '"New" začíná souhláskou [n], takže používáme "a".' },
+                    { pred: 'Please close', po: 'door.', preklad: 'Prosím zavři ty dveře.', moznosti: ['a', 'an', 'the'], spravna: 'the', duvod: 'Mluví se o konkrétních dveřích v místnosti, proto určitý člen "the".' },
+                    { pred: 'She is eating', po: 'orange.', preklad: 'Jí pomeranč.', moznosti: ['a', 'an', 'the'], spravna: 'an', duvod: '"Orange" začíná samohláskovým zvukem, používá se "an".' },
+                    { pred: 'We live in', po: 'big house.', preklad: 'Bydlíme ve velkém domě.', moznosti: ['a', 'an', 'the'], spravna: 'a', duvod: '"Big" začíná souhláskou [b] a dům zmiňujeme obecně – "a".' },
+                    { pred: 'Can you open', po: 'window, please?', preklad: 'Můžeš prosím otevřít okno?', moznosti: ['a', 'an', 'the'], spravna: 'the', duvod: 'Jde o konkrétní okno, které oba účastníci znají – "the".' },
+                    { pred: 'I need', po: 'umbrella today.', preklad: 'Dnes potřebuji deštník.', moznosti: ['a', 'an', 'the'], spravna: 'an', duvod: '"Umbrella" začíná samohláskovým zvukem [ʌ], proto "an".' },
+                    { pred: 'There is', po: 'cat on the sofa.', preklad: 'Na pohovce je kočka.', moznosti: ['a', 'an', 'the'], spravna: 'a', duvod: 'Kočku zmiňujeme poprvé jako jednu z mnoha – "a".' },
+                    { pred: 'Look at', po: 'sun in the sky.', preklad: 'Podívej se na slunce na obloze.', moznosti: ['a', 'an', 'the'], spravna: 'the', duvod: 'Slunce na obloze je jedinečné, proto určitý člen "the".' },
+                    { pred: 'He is', po: 'teacher.', preklad: 'On je učitel.', moznosti: ['a', 'an', 'the'], spravna: 'a', duvod: 'U povolání v jednotném čísle se používá neurčitý člen ("a teacher").' }
+                ]
+            },
+            {
+                id: 3,
+                kategorie: 'Lekce 3',
+                nazev: 'Přivlastňovací zájmena (my / your / his / her)',
+                vysvetleni: 'Přivlastňovací zájmena stojí před podstatným jménem a ukazují, komu věc patří: my (můj), your (tvůj/váš), his (jeho), her (její).',
+                ulohy: [
+                    { pred: 'This is', po: 'brother Tom.', preklad: 'Toto je můj bratr Tom.', moznosti: ['my', 'her', 'their'], spravna: 'my', duvod: 'Vyjadřujeme vlastnictví mluvčího ("můj bratr" = my brother).' },
+                    { pred: 'Sarah is reading', po: 'book.', preklad: 'Sarah čte svou (její) knihu.', moznosti: ['his', 'her', 'its'], spravna: 'her', duvod: 'Sarah je žena, proto "její" řekneme "her".' },
+                    { pred: 'What is', po: 'name?', preklad: 'Jak se jmenuješ? (Jaké je tvé jméno?)', moznosti: ['your', 'our', 'his'], spravna: 'your', duvod: 'Při přímém oslovení "ty/vy" používáme "your".' },
+                    { pred: 'Paul is washing', po: 'car.', preklad: 'Paul myje své (jeho) auto.', moznosti: ['his', 'her', 'my'], spravna: 'his', duvod: 'Paul je muž, takže "jeho" je "his".' },
+                    { pred: 'We love', po: 'new school.', preklad: 'Máme rádi naši novou školu.', moznosti: ['our', 'your', 'her'], spravna: 'our', duvod: 'Mluvčí mluví za skupinu "we" (my) – "náš" je "our".' },
+                    { pred: 'The children are playing with', po: 'toys.', preklad: 'Děti si hrají se svými (jejich) hračkami.', moznosti: ['their', 'his', 'my'], spravna: 'their', duvod: 'U množného čísla "the children" (oni) používáme "their".' },
+                    { pred: 'Where is', po: 'bag? I cannot find it.', preklad: 'Kde je moje taška? Nemůžu ji najít.', moznosti: ['my', 'his', 'her'], spravna: 'my', duvod: 'Jde o tašku mluvčího, proto "my".' },
+                    { pred: 'Emma has a dog.', po: 'name is Max.', preklad: 'Emma má psa. Jeho jméno je Max.', moznosti: ['His', 'Her', 'My'], spravna: 'His', duvod: 'Třetí osoba mužského rodu.' },
+                    { pred: 'Do you like', po: 'new shoes?', preklad: 'Líbí se ti tvoje nové boty?', moznosti: ['your', 'our', 'his'], spravna: 'your', duvod: 'Otázka směřuje přímo na osloveného ("tvoje" = your).' },
+                    { pred: 'Mr. Novak is in', po: 'office.', preklad: 'Pan Novák je ve své (jeho) kanceláři.', moznosti: ['his', 'her', 'their'], spravna: 'his', duvod: 'Pan Novák je muž, proto použijeme "his".' }
+                ]
+            },
+            {
+                id: 4,
+                kategorie: 'Lekce 4',
+                nazev: 'Vlastnictví (have got / has got / have)',
+                vysvetleni: 'Vazba "have got" se pojí s I, you, we, they, zatímco "has got" se používá u 3. osoby jednotného čísla (he, she, it). V\u00A0otázkách s "Do you..." následuje základní tvar "have".',
+                ulohy: [
+                    { pred: 'We', po: 'two cats.', preklad: 'Máme dvě kočky.', moznosti: ['have got', 'has got', 'are got'], spravna: 'have got', duvod: 'U zájmena "we" používáme tvar "have got".' },
+                    { pred: 'Peter', po: 'a blue bike.', preklad: 'Peter má modré kolo.', moznosti: ['have got', 'has got', 'is got'], spravna: 'has got', duvod: 'Peter odpovídá osobě "he", proto používáme "has got".' },
+                    { pred: 'Do you', po: 'a pen?', preklad: 'Máš propisku?', moznosti: ['have got', 'has got', 'have'], spravna: 'have', duvod: 'Po pomocném slovese "Do" v otázce stojí holý infinitiv "have".' },
+                    { pred: 'I', po: 'a lot of homework today.', preklad: 'Mám dnes hodně domácích úkolů.', moznosti: ['have got', 'has got', 'am got'], spravna: 'have got', duvod: 'Pro osobní zájmeno "I" platí "have got".' },
+                    { pred: 'She', po: 'long brown hair.', preklad: 'Má dlouhé hnědé vlasy.', moznosti: ['have got', 'has got', 'having'], spravna: 'has got', duvod: 'U "she" se používá tvar "has got".' },
+                    { pred: 'They', po: 'a big garden.', preklad: 'MajÍ velkou zahradu.', moznosti: ['have got', 'has got', 'has'], spravna: 'have got', duvod: 'Množné číslo "they" vyžaduje "have got".' },
+                    { pred: 'My sister', po: 'a new phone.', preklad: 'Moje sestra má nový telefon.', moznosti: ['have got', 'has got', 'have'], spravna: 'has got', duvod: '"My sister" (she) má tvar "has got".' },
+                    { pred: 'You', po: 'very nice eyes.', preklad: 'Máš moc hezké oči.', moznosti: ['have got', 'has got', 'is got'], spravna: 'have got', duvod: 'U "you" používáme "have got".' },
+                    { pred: 'The house', po: 'four rooms.', preklad: 'Dům má čtyři pokoje.', moznosti: ['have got', 'has got', 'have'], spravna: 'has got', duvod: '"The house" je jednotné číslo (it), takže "has got".' },
+                    { pred: 'We do not', po: 'any time left.', preklad: 'Už nám nezbývá žádný čas.', moznosti: ['have', 'has', 'have got'], spravna: 'have', duvod: 'Po záporném "do not (don’t)" používáme základní tvar "have".' }
+                ]
+            },
+            {
+                id: 5,
+                kategorie: 'Lekce 5',
+                nazev: 'Předložky místa (in / on / at)',
+                vysvetleni: '"In" označuje vnitřní prostor, místnost nebo město, "on" povrch něčeho (stůl, zeď, podlaha) a "at" konkrétní místo či ustálené spojení (at home, at school).',
+                ulohy: [
+                    { pred: 'The book is', po: 'the table.', preklad: 'Kniha je na stole.', moznosti: ['in', 'on', 'at'], spravna: 'on', duvod: 'Kniha leží na povrchu stolu, proto "on".' },
+                    { pred: 'My keys are', po: 'my pocket.', preklad: 'Moje klíče jsou v kapse.', moznosti: ['in', 'on', 'at'], spravna: 'in', duvod: 'Klíče jsou uvnitř kapsy, proto "in".' },
+                    { pred: 'She is', po: 'home now.', preklad: 'Ona je teď doma.', moznosti: ['in', 'on', 'at'], spravna: 'at', duvod: 'Ustálené spojení pro pobyt doma je "at home".' },
+                    { pred: 'The picture is', po: 'the wall.', preklad: 'Obrázek je na zdi.', moznosti: ['in', 'on', 'at'], spravna: 'on', duvod: 'Obrázek je umístěn na povrchu zdi – "on".' },
+                    { pred: 'We live', po: 'Brno.', preklad: 'Bydlíme v Brně.', moznosti: ['in', 'on', 'at'], spravna: 'in', duvod: 'U měst a větších celků používáme předložku "in".' },
+                    { pred: 'He is waiting', po: 'the bus stop.', preklad: 'Čeká na autobusové zastávce.', moznosti: ['in', 'on', 'at'], spravna: 'at', duvod: 'Konkrétní bod/místo setkání – "at the bus stop".' },
+                    { pred: 'The milk is', po: 'the fridge.', preklad: 'Mléko je v lednici.', moznosti: ['in', 'on', 'at'], spravna: 'in', duvod: 'Mléko je uvnitř lednice, tedy "in".' },
+                    { pred: 'Put your cup', po: 'the desk.', preklad: 'Polož svůj hrnek na pracovní stůl.', moznosti: ['in', 'on', 'at'], spravna: 'on', duvod: 'Hrnek pokládáme na povrch stolu – "on".' },
+                    { pred: 'Are you', po: 'school today?', preklad: 'Jsi dnes ve škole?', moznosti: ['in', 'on', 'at'], spravna: 'at', duvod: 'Ustálené spojení pro činnost/pobyt ve škole je "at school".' },
+                    { pred: 'There is water', po: 'the bottle.', preklad: 'V lahvi je voda.', moznosti: ['in', 'on', 'at'], spravna: 'in', duvod: 'Voda je uvnitř lahve, proto "in".' }
+                ]
+            },
+            {
+                id: 6,
+                kategorie: 'Lekce 6',
+                nazev: 'Přítomný čas prostý (koncovka -s)',
+                vysvetleni: 'V kladných větách v přítomném čase prostém přidáváme u 3. osoby jednotného čísla (he, she, it) ke slovesu koncovku "-s" (např. likes, plays, drinks).',
+                ulohy: [
+                    { pred: 'He', po: 'coffee every morning.', preklad: 'On pije kávu každé ráno.', moznosti: ['drink', 'drinks', 'drinking'], spravna: 'drinks', duvod: 'U "he" přidáváme v přítomném čase prostém koncovku "-s" (drinks).' },
+                    { pred: 'I', po: 'English at school.', preklad: 'Učím se angličtinu ve škole.', moznosti: ['learn', 'learns', 'learning'], spravna: 'learn', duvod: 'U zájmena "I" se koncovka "-s" nepřidává – správně "learn".' },
+                    { pred: 'Lisa', po: 'tennis on Mondays.', preklad: 'Lisa hraje v pondělí tenis.', moznosti: ['play', 'plays', 'playing'], spravna: 'plays', duvod: 'Lisa je 3. osoba jednotného čísla (she), proto "plays".' },
+                    { pred: 'They', po: 'to music every evening.', preklad: 'Každý večer poslouchají hudbu.', moznosti: ['listen', 'listens', 'listening'], spravna: 'listen', duvod: 'U množného čísla "they" zůstává základní tvar "listen".' },
+                    { pred: 'My dad', po: 'dinner on weekends.', preklad: 'O víkendu vaří večeři můj táta.', moznosti: ['cook', 'cooks', 'cooking'], spravna: 'cooks', duvod: '"My dad" odpovídá "he", proto přidáváme "-s" (cooks).' },
+                    { pred: 'We', po: 'in a small town.', preklad: 'Bydlíme v malém městě.', moznosti: ['live', 'lives', 'living'], spravna: 'live', duvod: 'U zájmena "we" používáme základní tvar "live".' },
+                    { pred: 'The train', po: 'at eight o’clock.', preklad: 'Vlak přijíždí v osm hodin.', moznosti: ['arrive', 'arrives', 'arriving'], spravna: 'arrives', duvod: '"The train" je jednotné číslo (it), takže "arrives".' },
+                    { pred: 'You', po: 'very fast.', preklad: 'Běháš velmi rychle.', moznosti: ['run', 'runs', 'running'], spravna: 'run', duvod: 'Po zájmenu "you" se píše základní tvar slovesa "run".' },
+                    { pred: 'She', po: 'books before sleep.', preklad: 'Před spaním čte knihy.', moznosti: ['read', 'reads', 'reading'], spravna: 'reads', duvod: 'U "she" přidáváme koncovku "-s" – "reads".' },
+                    { pred: 'My cat', po: 'all day.', preklad: 'Moje kočka spí celý den.', moznosti: ['sleep', 'sleeps', 'sleeping'], spravna: 'sleeps', duvod: '"My cat" (it) v přítomném čase prostém vyžaduje "sleeps".' }
+                ]
+            }
+        ];
+
+        function zamichatPole(pole) {
+            const kopie = [...pole];
+            for (let i = kopie.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [kopie[i], kopie[j]] = [kopie[j], kopie[i]];
+            }
+            return kopie;
+        }
+
+        function vytvorTestOtazky(pocet = 12) {
+            const vsechnyOtazky = lekceData.flatMap((lekce) =>
+                lekce.ulohy.map((uloha) => ({
+                    ...uloha,
+                    kategorieNazev: lekce.kategorie,
+                    moznosti: zamichatPole(uloha.moznosti),
+                    vybrano: ''
+                }))
+            );
+            return zamichatPole(vsechnyOtazky).slice(0, pocet);
+        }
+
+        createApp({
+            setup() {
+                const indexLekce = ref(0);
+                const indexUlohy = ref(0);
+                const spravnePocet = ref(0);
+                const rezimTestu = ref(false);
+
+                const lekceSeznam = ref(
+                    lekceData.map((l) => ({
+                        ...l,
+                        ulohy: l.ulohy.map((u) => ({ ...u, vybrano: '' }))
+                    }))
+                );
+
+                const testOtazky = ref(vytvorTestOtazky(12));
+                const testIndex = ref(0);
+                const testSkore = ref(0);
+                const testDokoncen = ref(false);
+
+                const aktualniLekce = computed(() => lekceSeznam.value[indexLekce.value]);
+                const aktualniUloha = computed(() => aktualniLekce.value.ulohy[indexUlohy.value]);
+                const aktualniTestOtazka = computed(() => testOtazky.value[testIndex.value] || null);
+
+                const zpravaPodleSkore = computed(() => {
+                    const pomer = testSkore.value / testOtazky.value.length;
+                    if (pomer >= 0.8) return 'Výborný výsledek! Základní gramatiku úrovně A1 zvládáš velmi dobře.';
+                    if (pomer >= 0.5) return 'Solidní výkon! Projdi si ještě vysvětlení u lekcí, kde jsi zaváhal/a.';
+                    return 'Nevadí, každý jednou začíná. Zopakuj si jednotlivé lekce s vysvětlením a zkus test znovu.';
+                });
+
+                function vybratLekci(idx) {
+                    indexLekce.value = idx;
+                    indexUlohy.value = 0;
+                    lekceSeznam.value[idx].ulohy.forEach((u) => {
+                        u.vybrano = '';
+                    });
+                }
+
+                function vybratMoznost(moznost) {
+                    if (aktualniUloha.value.vybrano) return;
+                    aktualniUloha.value.vybrano = moznost;
+                    if (moznost === aktualniUloha.value.spravna) {
+                        spravnePocet.value++;
+                    }
+                }
+
+                function barvaTlacitka(moznost) {
+                    if (!aktualniUloha.value.vybrano) return 'btn-outline-primary';
+                    if (moznost === aktualniUloha.value.spravna) return 'btn-success';
+                    if (moznost === aktualniUloha.value.vybrano) return 'btn-danger';
+                    return 'btn-outline-secondary';
+                }
+
+                function dalsiUloha() {
+                    aktualniUloha.value.vybrano = '';
+                    indexUlohy.value = (indexUlohy.value + 1) % aktualniLekce.value.ulohy.length;
+                }
+
+                function spustitTest() {
+                    testOtazky.value = vytvorTestOtazky(12);
+                    testIndex.value = 0;
+                    testSkore.value = 0;
+                    testDokoncen.value = false;
+                    rezimTestu.value = true;
+                }
+
+                function odpovedetTest(moznost) {
+                    if (!aktualniTestOtazka.value || aktualniTestOtazka.value.vybrano) return;
+                    aktualniTestOtazka.value.vybrano = moznost;
+                    if (moznost === aktualniTestOtazka.value.spravna) {
+                        testSkore.value++;
+                    }
+                }
+
+                function barvaTestTlacitka(moznost) {
+                    if (!aktualniTestOtazka.value || !aktualniTestOtazka.value.vybrano) {
+                        return 'btn-outline-primary';
+                    }
+                    if (moznost === aktualniTestOtazka.value.spravna) {
+                        return 'btn-success';
+                    }
+                    if (moznost === aktualniTestOtazka.value.vybrano) {
+                        return 'btn-danger';
+                    }
+                    return 'btn-outline-secondary';
+                }
+
+                function dalsiTestOtazka() {
+                    if (testIndex.value + 1 < testOtazky.value.length) {
+                        testIndex.value++;
+                    } else {
+                        testDokoncen.value = true;
+                    }
+                }
+
+                return {
+                    lekceSeznam,
+                    indexLekce,
+                    indexUlohy,
+                    spravnePocet,
+                    rezimTestu,
+                    aktualniLekce,
+                    aktualniUloha,
+                    testOtazky,
+                    testIndex,
+                    testSkore,
+                    testDokoncen,
+                    aktualniTestOtazka,
+                    zpravaPodleSkore,
+                    vybratLekci,
+                    vybratMoznost,
+                    barvaTlacitka,
+                    dalsiUloha,
+                    spustitTest,
+                    odpovedetTest,
+                    barvaTestTlacitka,
+                    dalsiTestOtazka
+                };
+            }
+        }).mount('#app-doplnovani');
+    </script>
+</body>
+</html>
