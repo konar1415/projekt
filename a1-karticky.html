@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="cs">
+<head>
+    <title>Kartičky A1 – Edulis</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+    <style>
+        .sekce-obsah {
+            padding-top: 115px !important;
+            padding-bottom: 64px !important;
+        }
+        .otaceci-karticka {
+            background: var(--cloud, #F8FAFC);
+            border: 2px dashed #cbd5e1;
+            border-radius: 16px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+        .otaceci-karticka:hover {
+            border-color: var(--violet, #4F46E5);
+        }
+        .otaceci-karticka.otocena {
+            background: #eef2ff;
+            border-style: solid;
+            border-color: var(--violet, #4F46E5);
+        }
+        .hlavni-slovo {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--midnight, #172554);
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top navigace">
+        <div class="container">
+            <a class="navbar-brand logo me-2" href="index.html">
+                <img src="obr/logo.webp" alt="Edulis">
+                <span class="fs-1">Edulis</span>
+            </a>
+               <span class="badge ms-2 ms-sm-3 px-2 px-sm-3 py-1 py-sm-2 fs-6 align-self-center text-white text-nowrap" style="background-color: #2563eb;">
+             <span class="d-sm-none">A1</span>
+             <span class="d-none d-sm-inline">Úroveň A1 • Úplný začátečník</span>
+        </span>
+            <div class="ms-auto d-flex gap-2">
+                <a href="kurz-a1.html" class="btn btn-outline-light">Kurz A1</a>
+                <a href="index.html" class="btn btn-outline-light">Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="sekce-obsah">
+        <div class="container" style="max-width: 820px;">
+            <div id="app-karticky">
+
+                <!-- úvod -->
+                <div class="card karta p-4 mb-4 shadow-sm">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <span class="stitek mb-2 d-inline-block">30 kartiček</span>
+                            <h1 class="fs-3 fw-bold mb-1">Jak procvičování kartiček funguje</h1>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" @click="resetovatVse">
+                            ↺ Resetovat vše
+                        </button>
+                    </div>
+                    <p class="text-tlumeny mb-2">
+                        Kliknutím na kartičku (nebo na <strong>Otočit</strong>) zobrazíš český překlad.
+                    </p>
+                    <ul class="text-tlumeny mb-0 small">
+                        <li><strong>Umím</strong> – slovíčko už znáš, odebere se z aktuálního balíčku a přičte se do pokroku.</li>
+                        <li><strong>Zopakovat později</strong> – kartička se přesune na konec balíčku, aby ses k ní vrátil/a.</li>
+                        <li><strong>Resetovat vše</strong> - Vrátí všechna naučená slovíčka zpět do balíčku a vynuluje tvůj pokrok. </li>
+                        <li>Po projití všech 30 slovíček se spustí <strong>závěrečný test</strong> (nebo ho můžeš kdykoliv otevřít tlačítkem níže).
+                        </li>
+                    </ul>
+                    <div class="mt-3 pt-3 border-top d-flex flex-wrap ">
+                       
+                        <button
+                            type="button"
+                            class="btn btn-sm"
+                            :class="rezimTestu ? 'tlacitko-tyrkysove' : 'btn-outline-secondary'"
+                            @click="spustitTest"
+                        >
+                            Závěrečný test
+                        </button>
+                    </div>
+                </div>
+
+                <!-- kartičky -->
+                <div v-if="!rezimTestu" class="card karta p-4 p-md-5 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                        <span class="fw-bold text-tlumeny">
+                            <template v-if="zbyvajiciKarticky.length > 0">
+                                Kartička {{ index + 1 }} / {{ zbyvajiciKarticky.length }} (celkem {{ vsechnaSlova.length }})
+                            </template>
+                            <template v-else>
+                                Všechny kartičky zvládnuty!
+                            </template>
+                        </span>
+                        <span class="badge bg-success fs-6 px-3 py-2">Umím: {{ umimIds.length }} / {{ vsechnaSlova.length }}</span>
+                    </div>
+
+                    <template v-if="aktualni">
+                        <div
+                            class="otaceci-karticka mb-4"
+                            :class="{ otocena: aktualni.otocena }"
+                            @click="otocit"
+                        >
+                            <div v-if="!aktualni.otocena">
+                                <small class="text-tlumeny d-block mb-2">Klikni pro otočení</small>
+                                <div class="hlavni-slovo">{{ aktualni.en }}</div>
+                                <p class="text-tlumeny fst-italic mt-3 mb-0">„{{ aktualni.priklad }}“</p>
+                            </div>
+                            <div v-else>
+                                <small class="text-tlumeny d-block mb-2">Český překlad</small>
+                                <div class="hlavni-slovo" style="color: var(--violet, #4F46E5);">{{ aktualni.cz }}</div>
+                                <p class="text-tlumeny mt-3 mb-0">{{ aktualni.en }}</p>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-secondary px-4" @click="otocit">
+                                Otočit
+                            </button>
+                            <button type="button" class="btn tlacitko-tyrkysove px-4" @click="oznacitUmim">
+                                Umím 
+                            </button>
+                            <button type="button" class="btn tlacitko-fialove px-4" @click="zopakovatPozdeji">
+                                Zopakovat později
+                            </button>
+                        </div>
+                    </template>
+
+                    <div v-else class="text-center py-4">
+                        <h2 class="fw-bold mb-2">Výborně! Prošel/a jsi všech 30 slovíček.</h2>
+                        <p class="text-tlumeny mb-4">
+                            Teď si můžeš ověřit znalosti v závěrečném testu nebo si balíček resetovat a projet znovu.
+                        </p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn tlacitko-tyrkysove btn-lg px-4" @click="spustitTest">
+                                Spustit závěrečný test
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-lg px-4" @click="resetovatVse">
+                                Projet znovu od začátku
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- test -->
+                <div v-else class="card karta p-4 p-md-5 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                        <span class="fw-bold text-tlumeny">
+                            <template v-if="!testDokoncen">
+                                Testová otázka {{ testIndex + 1 }} / {{ testOtazky.length }}
+                            </template>
+                            <template v-else>
+                                Výsledek závěrečného testu
+                            </template>
+                        </span>
+                        <span class="badge bg-primary fs-6 px-3 py-2">Skóre: {{ testSkore }} / {{ testOtazky.length }}</span>
+                    </div>
+
+                    <div v-if="!testDokoncen && aktualniOtazka">
+                        <p class="text-tlumeny mb-1">Vyber správný český překlad pro slovo:</p>
+                        <h2 class="fw-bold mb-4" style="font-size: 2rem;">{{ aktualniOtazka.en }}</h2>
+
+                        <div class="d-grid gap-2">
+                            <button
+                                type="button"
+                                class="btn btn-lg text-start px-4 py-3"
+                                v-for="moznost in aktualniOtazka.moznosti"
+                                :key="moznost"
+                                :disabled="!!aktualniOtazka.vybrano"
+                                :class="barvaOdpovedi(moznost)"
+                                @click="odpovedetTest(moznost)"
+                            >
+                                {{ moznost }}
+                            </button>
+                        </div>
+
+                        <div v-if="aktualniOtazka.vybrano" class="border-top pt-3 mt-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span v-if="aktualniOtazka.vybrano === aktualniOtazka.spravna" class="text-success fw-bold">
+                                Správně!
+                            </span>
+                            <span v-else class="text-danger fw-bold">
+                                Správná odpověď: {{ aktualniOtazka.spravna }}
+                            </span>
+                            <button type="button" class="btn tlacitko-fialove" @click="dalsiTestOtazka">
+                                {{ testIndex + 1 < testOtazky.length ? 'Další otázka ' : 'Zobrazit výsledek' }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div v-else class="text-center py-4">
+                        <h2 class="fw-bold mb-2">
+                            Získal/a jsi {{ testSkore }} z {{ testOtazky.length }} bodů!
+                        </h2>
+                        <p class="text-tlumeny mb-4">
+                            {{ zpravaPodleSkore }}
+                        </p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn tlacitko-tyrkysove px-4" @click="spustitTest">
+                                Zopakovat test
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary px-4" @click="resetovatVse">
+                                Resetovat kartičky i test
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <footer class="paticka">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <div class="logo fs-3 fw-bold d-flex align-items-center mb-3">
+                        Edulis
+                    </div>
+                    <p style="max-width: 340px;">
+                        Platforma pro interaktivní procvičování angličtiny, slovíček a gramatiky.
+                    </p>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="paticka-nadpis">Kurzy a cvičení</div>
+                    <ul class="list-unstyled">
+                        <li><a href="kurz-a1.html" class="paticka-odkaz">Kurz A1 (Začátečníci)</a></li>
+                        <li><a href="kurz-a2.html" class="paticka-odkaz">Kurz A2 (Mírně pokročilí)</a></li>
+                        <li><a href="kurz-b1.html" class="paticka-odkaz">Kurz B1 (Středně pokročilí)</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <div class="paticka-nadpis">Navigace</div>
+                    <ul class="list-unstyled">
+                        <li><a href="index.html#jak-to-funguje" class="paticka-odkaz">Jak to funguje</a></li>
+                        <li><a href="index.html#o-slovickach" class="paticka-odkaz">Metodika učení</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="paticka-cara d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+                <div>© 2026 Edulis</div>
+                <div>Autoři: Jáchym Bořuta, Jan Koňařík </div>
+            </div>
+        </div>
+    </footer>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const { createApp, ref, computed } = Vue;
+
+        const vsechnaSlova = [
+            { id: 1, en: 'apple', cz: 'jablko', priklad: 'I eat an apple every morning.' },
+            { id: 2, en: 'water', cz: 'voda', priklad: 'Can I have some water, please?' },
+            { id: 3, en: 'friend', cz: 'kamarád', priklad: 'Tom is my best friend.' },
+            { id: 4, en: 'school', cz: 'škola', priklad: 'We go to school on weekdays.' },
+            { id: 5, en: 'house', cz: 'dům', priklad: 'They live in a big house.' },
+            { id: 6, en: 'book', cz: 'kniha', priklad: 'This book is very interesting.' },
+            { id: 7, en: 'dog', cz: 'pes', priklad: 'Our dog likes to run in the park.' },
+            { id: 8, en: 'cat', cz: 'kočka', priklad: 'The cat is sleeping on the sofa.' },
+            { id: 9, en: 'bread', cz: 'chléb', priklad: 'I buy fresh bread every morning.' },
+            { id: 10, en: 'milk', cz: 'mléko', priklad: 'Do you drink milk with coffee?' },
+            { id: 11, en: 'family', cz: 'rodina', priklad: 'My family is very important to me.' },
+            { id: 12, en: 'brother', cz: 'bratr', priklad: 'My brother plays football.' },
+            { id: 13, en: 'sister', cz: 'sestra', priklad: 'Her sister is ten years old.' },
+            { id: 14, en: 'mother', cz: 'matka / maminka', priklad: 'My mother cooks great soup.' },
+            { id: 15, en: 'father', cz: 'otec / tatínek', priklad: 'His father works in a bank.' },
+            { id: 16, en: 'city', cz: 'město', priklad: 'Prague is a beautiful city.' },
+            { id: 17, en: 'street', cz: 'ulice', priklad: 'Our shop is on the main street.' },
+            { id: 18, en: 'car', cz: 'auto', priklad: 'They have a blue car.' },
+            { id: 19, en: 'train', cz: 'vlak', priklad: 'The train arrives at eight o’clock.' },
+            { id: 20, en: 'table', cz: 'stůl', priklad: 'Put your bag on the table.' },
+            { id: 21, en: 'chair', cz: 'židle', priklad: 'Please sit on this chair.' },
+            { id: 22, en: 'window', cz: 'okno', priklad: 'Open the window, it is warm.' },
+            { id: 23, en: 'door', cz: 'dveře', priklad: 'Close the door behind you.' },
+            { id: 24, en: 'day', cz: 'den', priklad: 'Have a nice day!' },
+            { id: 25, en: 'night', cz: 'noc', priklad: 'Good night and sweet dreams.' },
+            { id: 26, en: 'morning', cz: 'ráno', priklad: 'I drink tea in the morning.' },
+            { id: 27, en: 'evening', cz: 'večer', priklad: 'We watch a film in the evening.' },
+            { id: 28, en: 'sun', cz: 'slunce', priklad: 'The sun is shining today.' },
+            { id: 29, en: 'rain', cz: 'déšť', priklad: 'Take an umbrella, there is rain.' },
+            { id: 30, en: 'happy', cz: 'šťastný', priklad: 'I am happy to see you.' }
+        ];
+
+        function vytvorBalicek() {
+            return vsechnaSlova.map((item) => ({ ...item, otocena: false }));
+        }
+
+        function vytvorTestOtazky(pocet = 10) {
+            const zamichana = [...vsechnaSlova].sort(() => Math.random() - 0.5).slice(0, pocet);
+            return zamichana.map((cil) => {
+                const ostatni = vsechnaSlova
+                    .filter((s) => s.id !== cil.id)
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, 3)
+                    .map((s) => s.cz);
+                const moznosti = [...ostatni, cil.cz].sort(() => Math.random() - 0.5);
+                return {
+                    en: cil.en,
+                    spravna: cil.cz,
+                    moznosti,
+                    vybrano: ''
+                };
+            });
+        }
+
+        createApp({
+            setup() {
+                const index = ref(0);
+                const umimIds = ref([]);
+                const zbyvajiciKarticky = ref(vytvorBalicek());
+                const rezimTestu = ref(false);
+
+                const testOtazky = ref(vytvorTestOtazky(10));
+                const testIndex = ref(0);
+                const testSkore = ref(0);
+                const testDokoncen = ref(false);
+
+                const aktualni = computed(() => {
+                    if (zbyvajiciKarticky.value.length === 0) return null;
+                    if (index.value >= zbyvajiciKarticky.value.length) {
+                        index.value = 0;
+                    }
+                    return zbyvajiciKarticky.value[index.value];
+                });
+
+                const aktualniOtazka = computed(() => testOtazky.value[testIndex.value] || null);
+
+                const zpravaPodleSkore = computed(() => {
+                    const pomer = testSkore.value / testOtazky.value.length;
+                    if (pomer >= 0.8) return 'Skvělý výkon! Základní slovíčka A1 máš pevně v ruce.';
+                    if (pomer >= 0.5) return 'Dobrý základ! Ještě si projdi kartičky, které ti dělaly potíže.';
+                    return 'Nevadí, začátky bývají takové. Projdi si kartičky znovu a zkus test ještě jednou.';
+                });
+
+                function otocit() {
+                    if (!aktualni.value) return;
+                    aktualni.value.otocena = !aktualni.value.otocena;
+                }
+
+                function oznacitUmim() {
+                    if (!aktualni.value) return;
+                    umimIds.value.push(aktualni.value.id);
+                    zbyvajiciKarticky.value.splice(index.value, 1);
+
+                    if (zbyvajiciKarticky.value.length === 0) {
+                        index.value = 0;
+                    } else if (index.value >= zbyvajiciKarticky.value.length) {
+                        index.value = 0;
+                    } else {
+                        zbyvajiciKarticky.value[index.value].otocena = false;
+                    }
+                }
+
+                function zopakovatPozdeji() {
+                    if (!aktualni.value) return;
+                    const [presunuta] = zbyvajiciKarticky.value.splice(index.value, 1);
+                    presunuta.otocena = false;
+                    zbyvajiciKarticky.value.push(presunuta);
+
+                    if (index.value >= zbyvajiciKarticky.value.length) {
+                        index.value = 0;
+                    } else {
+                        zbyvajiciKarticky.value[index.value].otocena = false;
+                    }
+                }
+
+                function spustitTest() {
+                    testOtazky.value = vytvorTestOtazky(10);
+                    testIndex.value = 0;
+                    testSkore.value = 0;
+                    testDokoncen.value = false;
+                    rezimTestu.value = true;
+                }
+
+                function odpovedetTest(moznost) {
+                    if (!aktualniOtazka.value || aktualniOtazka.value.vybrano) return;
+                    aktualniOtazka.value.vybrano = moznost;
+                    if (moznost === aktualniOtazka.value.spravna) {
+                        testSkore.value++;
+                    }
+                }
+
+                function barvaOdpovedi(moznost) {
+                    if (!aktualniOtazka.value || !aktualniOtazka.value.vybrano) {
+                        return 'btn-outline-primary';
+                    }
+                    if (moznost === aktualniOtazka.value.spravna) {
+                        return 'btn-success';
+                    }
+                    if (moznost === aktualniOtazka.value.vybrano) {
+                        return 'btn-danger';
+                    }
+                    return 'btn-outline-secondary';
+                }
+
+                function dalsiTestOtazka() {
+                    if (testIndex.value + 1 < testOtazky.value.length) {
+                        testIndex.value++;
+                    } else {
+                        testDokoncen.value = true;
+                    }
+                }
+
+                function resetovatVse() {
+                    index.value = 0;
+                    umimIds.value = [];
+                    zbyvajiciKarticky.value = vytvorBalicek();
+                    rezimTestu.value = false;
+                    testDokoncen.value = false;
+                    testSkore.value = 0;
+                    testIndex.value = 0;
+                }
+
+                return {
+                    vsechnaSlova,
+                    index,
+                    umimIds,
+                    zbyvajiciKarticky,
+                    aktualni,
+                    rezimTestu,
+                    testOtazky,
+                    testIndex,
+                    testSkore,
+                    testDokoncen,
+                    aktualniOtazka,
+                    zpravaPodleSkore,
+                    otocit,
+                    oznacitUmim,
+                    zopakovatPozdeji,
+                    spustitTest,
+                    odpovedetTest,
+                    barvaOdpovedi,
+                    dalsiTestOtazka,
+                    resetovatVse
+                };
+            }
+        }).mount('#app-karticky');
+    </script>
+</body>
+</html>
